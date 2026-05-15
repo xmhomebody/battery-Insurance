@@ -62,21 +62,18 @@ export const dashboardMetrics: MetricCard[] = [
   {
     label: '生效保单数',
     value: '12,486',
-    detail: '覆盖全部合作保险机构',
     delta: '较上季度 +8.4%',
     tone: 'positive',
   },
   {
     label: '服务总数',
     value: '8,932',
-    detail: '服务激活率 91.2%',
     delta: '本月新增 628',
     tone: 'positive',
   },
   {
     label: '检测总数',
     value: '58,360',
-    detail: '检测通过率 95%',
     delta: '异常 287',
     tone: 'positive',
   },
@@ -90,13 +87,23 @@ export const branchRanking = [
   { name: '太平北京', policies: 1450, premium: '¥8.7M', alerts: 14 },
 ]
 
-export const policyMix = [
-  { label: 'SOH 保险', share: 36, count: '4,492', color: '#16324f' },
-  { label: '容量衰减保障', share: 24, count: '2,998', color: '#cc8b1f' },
-  { label: '延长保修', share: 18, count: '2,247', color: '#4e8ca3' },
-  { label: '社区责任险', share: 12, count: '1,498', color: '#3a7c5c' },
-  { label: '货运与运输险', share: 10, count: '1,251', color: '#c35a46' },
-]
+export const policyMixData = {
+  total: [
+    { label: 'SOH 保险', share: 55, count: '6,873', color: '#16324f' },
+    { label: '延长保修', share: 27, count: '3,372', color: '#4e8ca3' },
+    { label: '社区责任险', share: 18, count: '2,247', color: '#3a7c5c' },
+  ],
+  year: [
+    { label: 'SOH 保险', share: 52, count: '1,248', color: '#16324f' },
+    { label: '延长保修', share: 29, count: '696', color: '#4e8ca3' },
+    { label: '社区责任险', share: 19, count: '456', color: '#3a7c5c' },
+  ],
+  month: [
+    { label: 'SOH 保险', share: 54, count: '183', color: '#16324f' },
+    { label: '延长保修', share: 28, count: '95', color: '#4e8ca3' },
+    { label: '社区责任险', share: 18, count: '61', color: '#3a7c5c' },
+  ],
+}
 
 export const policyTrendData = {
   month: [
@@ -543,10 +550,13 @@ export const policyInfoRecords = Array.from({ length: 30 }, (_, index) => {
   const seed = policyInfoRecordSeeds[seedIndex]
   const serial = String(seed.baseNumber + cycle * 100 + seedIndex).padStart(6, '0')
 
+  const entryStatuses = ['003', '002', '000', '003', '001', '002', '000', '003', '001', '100']
+
   return {
     ...seed,
     policyNumber: `${seed.prefix}-2026-${serial}`,
     createdAt: seed.createdAt,
+    entryStatus: entryStatuses[seedIndex],
   }
 })
 
@@ -1000,6 +1010,8 @@ export const deviceInfoRecords = Array.from({ length: 30 }, (_, index) => ({
   manager: ['张远航', '李知夏', '周清和', '何嘉树', '陈舒宁'][index % 5],
   mobile: `1368000${String(2000 + index).slice(-4)}`,
   email: `device${index + 1}@example.com`,
+  usageProvince: ['江苏省', '浙江省', '上海市', '广东省', '四川省'][index % 5],
+  usageCity: ['苏州市', '杭州市', '浦东新区', '深圳市', '成都市'][index % 5],
 }))
 
 export const batteryBasicInfoRecords = Array.from({ length: 30 }, (_, index) => ({
@@ -1024,6 +1036,7 @@ export const accountInfoRecords = [
     name: '周明远',
     mobile: '13810001111',
     email: 'super_admin@example.com',
+    org: '中睿保总部',
     status: '开启',
     createdAt: '2026-01-05 09:20',
     lastLoginAt: '2026-04-25 09:12',
@@ -1034,6 +1047,7 @@ export const accountInfoRecords = [
     name: '张知夏',
     mobile: '13810002222',
     email: 'ops_zhang@example.com',
+    org: '中睿保运营部',
     status: '开启',
     createdAt: '2026-01-12 14:10',
     lastLoginAt: '2026-04-24 18:36',
@@ -1044,6 +1058,7 @@ export const accountInfoRecords = [
     name: '李书宁',
     mobile: '13810003333',
     email: 'ops_li@example.com',
+    org: '中睿保运营部',
     status: '停用',
     createdAt: '2026-01-18 10:05',
     lastLoginAt: '2026-04-19 16:02',
@@ -1054,6 +1069,7 @@ export const accountInfoRecords = [
     name: '陈启航',
     mobile: '13810004444',
     email: 'ins_picc_js@example.com',
+    org: '人保江苏分公司',
     status: '开启',
     createdAt: '2026-02-02 11:08',
     lastLoginAt: '2026-04-25 08:44',
@@ -1064,6 +1080,7 @@ export const accountInfoRecords = [
     name: '顾言溪',
     mobile: '13810005555',
     email: 'ins_pa_hz@example.com',
+    org: '平安杭州分公司',
     status: '开启',
     createdAt: '2026-02-10 15:16',
     lastLoginAt: '2026-04-23 13:25',
@@ -1074,6 +1091,7 @@ export const accountInfoRecords = [
     name: '许安澜',
     mobile: '13810006666',
     email: 'ins_cp_sh@example.com',
+    org: '太保上海分公司',
     status: '停用',
     createdAt: '2026-02-18 09:48',
     lastLoginAt: '2026-04-16 10:31',
@@ -1084,6 +1102,7 @@ export const accountInfoRecords = [
     name: '吴星野',
     mobile: '13810007777',
     email: 'ops_wu@example.com',
+    org: '中睿保运营部',
     status: '开启',
     createdAt: '2026-03-01 13:40',
     lastLoginAt: '2026-04-24 20:11',
@@ -1094,6 +1113,7 @@ export const accountInfoRecords = [
     name: '宋嘉禾',
     mobile: '13810008888',
     email: 'ins_taiping_bj@example.com',
+    org: '太平北京分公司',
     status: '开启',
     createdAt: '2026-03-09 17:26',
     lastLoginAt: '2026-04-25 07:58',
@@ -1104,6 +1124,7 @@ export const accountInfoRecords = [
     name: '何清越',
     mobile: '13810009999',
     email: 'ops_he@example.com',
+    org: '中睿保运营部',
     status: '停用',
     createdAt: '2026-03-15 08:55',
     lastLoginAt: '2026-04-10 09:45',
@@ -1114,6 +1135,7 @@ export const accountInfoRecords = [
     name: '林嘉树',
     mobile: '13810001234',
     email: 'ins_cp_gd@example.com',
+    org: '太保广东分公司',
     status: '开启',
     createdAt: '2026-03-22 12:18',
     lastLoginAt: '2026-04-22 17:09',

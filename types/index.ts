@@ -16,7 +16,7 @@ export interface NavigationItem {
 export interface MetricCard {
   label: string
   value: string
-  detail: string
+  detail?: string
   delta: string
   tone: 'neutral' | 'positive' | 'warning' | 'danger'
 }

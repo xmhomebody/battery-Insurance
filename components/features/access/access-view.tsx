@@ -24,6 +24,7 @@ const emptyAccount: AccountRecord = {
   name: '',
   mobile: '',
   email: '',
+  org: '',
   status: '开启',
   createdAt: '',
   lastLoginAt: '',
@@ -158,6 +159,7 @@ export function AccessView() {
                 <TableHead>姓名</TableHead>
                 <TableHead>联系手机号</TableHead>
                 <TableHead>邮箱</TableHead>
+                <TableHead>所属机构</TableHead>
                 <TableHead>状态</TableHead>
                 <TableHead>创建时间</TableHead>
                 <TableHead>最后登录时间</TableHead>
@@ -175,6 +177,7 @@ export function AccessView() {
                   <TableCell>{item.name}</TableCell>
                   <TableCell>{item.mobile}</TableCell>
                   <TableCell>{item.email}</TableCell>
+                  <TableCell>{item.org}</TableCell>
                   <TableCell>
                     <Badge tone={item.status === '开启' ? 'positive' : 'warning'}>{item.status}</Badge>
                   </TableCell>
@@ -292,6 +295,14 @@ function AccountFormModal({
               value={value.email}
               onChange={(e) => onChange('email', e.target.value)}
               placeholder="请输入邮箱"
+            />
+          </Field>
+          <Field label="所属机构">
+            <input
+              className={inputClassName}
+              value={value.org}
+              onChange={(e) => onChange('org', e.target.value)}
+              placeholder="请输入所属机构"
             />
           </Field>
           <Field label="状态">

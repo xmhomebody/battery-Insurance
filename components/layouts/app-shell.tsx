@@ -91,11 +91,12 @@ function SidebarToggleIcon({ open }: { open: boolean }) {
   )
 }
 
-const pageMeta: Record<string, { title: string; description: string; badge?: string }> = {
+const pageMeta: Record<string, { title: string; description: string; badge?: string; orgName?: string }> = {
   '/dashboard': {
     title: '数据总览',
     description: '跟踪统计生效保单、电池预警、服务进度',
     badge: '统计分析',
+    orgName: '中睿保运营总部',
   },
   '/policies': {
     title: '保单管理',
@@ -267,9 +268,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex flex-col gap-4 border-b border-[var(--line)] pb-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               {meta.badge ? <Badge tone="neutral">{meta.badge}</Badge> : null}
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--navy)]">
-                {meta.title}
-              </h2>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <h2 className="text-3xl font-semibold tracking-tight text-[var(--navy)]">
+                  {meta.title}
+                </h2>
+                {meta.orgName ? (
+                  <span className="rounded-full border border-[var(--line)] bg-white/75 px-3 py-1 text-sm text-[var(--muted-strong)]">
+                    {meta.orgName}
+                  </span>
+                ) : null}
+              </div>
               {meta.description ? (
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">{meta.description}</p>
               ) : null}

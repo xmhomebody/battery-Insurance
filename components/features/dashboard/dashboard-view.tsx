@@ -10,7 +10,7 @@ import {
   detectionProvinceRanking,
   exceptionProvinceRanking,
   insurerPolicyRanking,
-  policyMix,
+  policyMixData,
   policyRegionDistribution,
   policyTrendData,
   serviceTrendData,
@@ -20,8 +20,15 @@ import { cn } from '@/lib/utils'
 const batteryTabs = [
   { label: '全部', ratio: 1 },
   { label: '动力电池', ratio: 0.68 },
-  { label: '储能电池', ratio: 0.32 },
 ]
+
+const mixTabs = [
+  { label: '累计', value: 'total' as const },
+  { label: '本年', value: 'year' as const },
+  { label: '本月', value: 'month' as const },
+]
+
+type MixTabKey = 'total' | 'year' | 'month'
 
 const rangeTabs = [
   { label: '本月', value: 'month' },
@@ -47,6 +54,7 @@ type ExceptionKey = (typeof exceptionTabs)[number]['value']
 export function DashboardView() {
   const [province, setProvince] = useState<keyof typeof cityOptions>('广东省')
   const [city, setCity] = useState<(typeof cityOptions)[keyof typeof cityOptions][number]>('广州市')
+  const [policyMixTab, setPolicyMixTab] = useState<MixTabKey>('total')
 
   function handleProvinceChange(nextProvince: keyof typeof cityOptions) {
     setProvince(nextProvince)
@@ -89,15 +97,23 @@ export function DashboardView() {
             </div>
             <Badge tone={metric.tone}>{metric.delta}</Badge>
           </div>
-          <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{metric.detail}</p>
+          {metric.detail ? <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{metric.detail}</p> : null}
         </Panel>
       ))}
 
       <Panel className="col-span-12 p-5">
-        <h3 className="text-lg font-semibold text-[var(--navy)]">险种分布</h3>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold text-[var(--navy)]">险种分布</h3>
+          <TabGroup
+            tabs={mixTabs.map((t) => t.label)}
+            active={mixTabs.find((t) => t.value === policyMixTab)?.label ?? '累计'}
+            onChange={(label) => setPolicyMixTab(mixTabs.find((t) => t.label === label)?.value ?? 'total')}
+            compact
+          />
+        </div>
 
-        <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          {policyMix.map((item) => (
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
+          {policyMixData[policyMixTab].map((item) => (
             <div key={item.label} className="rounded-[1rem] border border-[var(--line)] bg-white/[0.72] p-4">
               <div className="flex items-center gap-3">
                 <span className="data-dot" style={{ backgroundColor: item.color }} />

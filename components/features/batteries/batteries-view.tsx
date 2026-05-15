@@ -44,6 +44,13 @@ const deviceFieldConfigs: DeviceFieldConfig[] = [
   },
   { key: 'enabledAt', label: '设备启用时间', type: 'date' },
   {
+    key: 'usageProvince',
+    label: '使用省份',
+    type: 'select',
+    options: ['江苏省', '浙江省', '上海市', '广东省', '四川省', '北京市', '山东省', '福建省', '湖南省', '湖北省'],
+  },
+  { key: 'usageCity', label: '使用城市', placeholder: '请输入城市名称' },
+  {
     key: 'status',
     label: '设备状态',
     type: 'select',
@@ -126,7 +133,7 @@ function DeviceQueryPanel() {
     <>
       <h3 className="text-lg font-semibold text-[var(--navy)]">查询条件</h3>
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
-        <div className="grid gap-3 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] xl:items-end">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
           <Field label="设备编号">
             <input className={inputClassName} placeholder="请输入设备编号，支持模糊查询" />
           </Field>
@@ -155,7 +162,44 @@ function DeviceQueryPanel() {
           <Field label="设备管理员">
             <input className={inputClassName} placeholder="请输入设备管理员，支持模糊查询" />
           </Field>
-          <QueryActions />
+        </div>
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Field label="设备使用区域" className="sm:w-72">
+            <div className="grid grid-cols-2 gap-2">
+              <select className={inputClassName}>
+                <option value="">省</option>
+                <option>江苏省</option>
+                <option>浙江省</option>
+                <option>上海市</option>
+                <option>广东省</option>
+                <option>四川省</option>
+                <option>北京市</option>
+                <option>山东省</option>
+                <option>福建省</option>
+                <option>湖南省</option>
+                <option>湖北省</option>
+              </select>
+              <select className={inputClassName}>
+                <option value="">市</option>
+                <option>苏州市</option>
+                <option>杭州市</option>
+                <option>浦东新区</option>
+                <option>深圳市</option>
+                <option>成都市</option>
+                <option>朝阳区</option>
+                <option>青岛市</option>
+                <option>福州市</option>
+                <option>长沙市</option>
+                <option>武汉市</option>
+              </select>
+            </div>
+          </Field>
+          <div className="flex gap-3 sm:ml-auto">
+            <Button variant="secondary" className="px-4 py-2">
+              重置
+            </Button>
+            <Button className="px-4 py-2">查询</Button>
+          </div>
         </div>
       </div>
     </>
@@ -236,6 +280,8 @@ function DeviceInfoTable() {
       deviceCode: '',
       deviceType: '快检设备',
       enabledAt: new Date().toISOString().slice(0, 10),
+      usageProvince: '',
+      usageCity: '',
       status: '待提供',
       validPeriod: '',
       manager: '',
@@ -339,6 +385,7 @@ function DeviceInfoTable() {
               <TableHead>设备编号</TableHead>
               <TableHead>设备类型</TableHead>
               <TableHead>设备启用时间</TableHead>
+              <TableHead>设备使用区域</TableHead>
               <TableHead>设备状态</TableHead>
               <TableHead>设备使用有效期</TableHead>
               <TableHead>设备管理员</TableHead>
@@ -369,6 +416,7 @@ function DeviceInfoTable() {
                 </TableCell>
                 <TableCell>{record.deviceType}</TableCell>
                 <TableCell>{record.enabledAt}</TableCell>
+                <TableCell>{[record.usageProvince, record.usageCity].filter(Boolean).join(' ')}</TableCell>
                 <TableCell>
                   <Badge
                     tone={
@@ -829,13 +877,15 @@ function InfoTableFrame({
 
 function Field({
   label,
+  className,
   children,
 }: {
   label: string
+  className?: string
   children: ReactNode
 }) {
   return (
-    <div>
+    <div className={className}>
       <label className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-[var(--muted)]">{label}</label>
       {children}
     </div>

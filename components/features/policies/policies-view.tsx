@@ -21,6 +21,23 @@ type PolicyFieldConfig = {
   label: string
   type?: 'text' | 'select'
   options?: string[]
+  optionItems?: { value: string; label: string }[]
+}
+
+const entryStatusOptions = [
+  { value: '000', label: '保司已创建并暂存' },
+  { value: '001', label: '保险公司已提交' },
+  { value: '002', label: '中睿保填写并暂存' },
+  { value: '003', label: '中睿保已完成' },
+  { value: '100', label: '异常' },
+]
+
+const entryStatusToneMap: Record<string, 'neutral' | 'positive' | 'warning' | 'danger'> = {
+  '000': 'neutral',
+  '001': 'neutral',
+  '002': 'warning',
+  '003': 'positive',
+  '100': 'danger',
 }
 
 const tabs = [
@@ -30,6 +47,7 @@ const tabs = [
 
 const policyFieldConfigs: PolicyFieldConfig[] = [
   { key: 'policyNumber', label: '保单编号' },
+  { key: 'entryStatus', label: '录入状态', type: 'select', optionItems: entryStatusOptions },
   { key: 'insuredStatus', label: '投保状态', type: 'select', options: ['已投保', '未投保'] },
   { key: 'insurerHeadquarters', label: '保险公司总公司' },
   { key: 'insurerBranch', label: '保险公司机构名称' },
@@ -226,11 +244,21 @@ function PolicyQueryPanel() {
           </Field>
         </div>
 
-        <div className="mt-4 flex justify-end gap-3">
-          <Button variant="secondary" className="px-4 py-2">
-            重置
-          </Button>
-          <Button className="px-4 py-2">查询</Button>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Field label="录入状态" className="sm:w-56">
+            <select className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]">
+              <option value="">请选择录入状态</option>
+              {entryStatusOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </Field>
+          <div className="flex gap-3 sm:ml-auto">
+            <Button variant="secondary" className="px-4 py-2">
+              重置
+            </Button>
+            <Button className="px-4 py-2">查询</Button>
+          </div>
         </div>
       </div>
     </>
@@ -357,6 +385,7 @@ function PolicyInfoTable() {
   const emptyPolicy = useMemo<PolicyRecord>(
     () => ({
       policyNumber: `NEW-${new Date().getFullYear()}-${String(records.length + 1).padStart(6, '0')}`,
+      entryStatus: '000',
       insuredStatus: '已投保',
       insurerHeadquarters: '',
       insurerBranch: '',
@@ -481,7 +510,7 @@ function PolicyInfoTable() {
       </div>
 
       <div className="overflow-x-auto">
-        <Table>
+        <Table className="min-w-max">
           <TableHeader>
             <TableRow>
               <TableHead className="w-14">
@@ -494,6 +523,7 @@ function PolicyInfoTable() {
                 />
               </TableHead>
               <TableHead>保单编号</TableHead>
+              <TableHead>录入状态</TableHead>
               <TableHead>投保状态</TableHead>
               <TableHead>保险公司总公司</TableHead>
               <TableHead>保险公司机构名称</TableHead>
@@ -537,6 +567,11 @@ function PolicyInfoTable() {
                 </TableCell>
                 <TableCell className="font-medium text-[var(--navy)]">
                   {record.policyNumber}
+                </TableCell>
+                <TableCell>
+                  <Badge tone={entryStatusToneMap[record.entryStatus] ?? 'neutral'}>
+                    {entryStatusOptions.find((o) => o.value === record.entryStatus)?.label ?? record.entryStatus}
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   <Badge tone={record.insuredStatus === '已投保' ? 'positive' : 'warning'}>{record.insuredStatus}</Badge>
@@ -661,11 +696,19 @@ function VehicleInfoTable() {
 
   return (
     <Panel className="col-span-12 overflow-hidden p-1">
-      <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-5">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-wrap items-center gap-3">
           <h3 className="text-lg font-semibold text-[var(--navy)]">车辆信息列表</h3>
           <Badge tone="neutral">共 {totalRecords} 条数据</Badge>
           <Badge tone="neutral">已选择 {selectedVins.length} 条</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" className="px-3 py-2">
+            批量导入
+          </Button>
+          <Button variant="secondary" className="px-3 py-2">
+            导出车辆信息
+          </Button>
         </div>
       </div>
 
@@ -793,11 +836,17 @@ function PolicyFormModal({
                   value={value[field.key]}
                   onChange={(event) => onChange(field.key, event.target.value)}
                 >
-                  {(field.options ?? []).map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
+                  {field.optionItems
+                    ? field.optionItems.map((item) => (
+                        <option key={item.value} value={item.value}>
+                          {item.label}
+                        </option>
+                      ))
+                    : (field.options ?? []).map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
                 </select>
               ) : (
                 <input

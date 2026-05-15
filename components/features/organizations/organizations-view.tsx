@@ -245,6 +245,7 @@ function InsurerInfoTable() {
         totalRecords={totalRecords}
         selectedCount={selectedKeys.length}
         createLabel="创建保险公司"
+        extraButtons={<Button variant="secondary" className="px-4 py-2">批量导入</Button>}
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
@@ -576,6 +577,7 @@ function InfoTableFrame({
   totalRecords,
   selectedCount,
   createLabel,
+  extraButtons,
   currentPage,
   totalPages,
   onPageChange,
@@ -587,6 +589,7 @@ function InfoTableFrame({
   totalRecords: number
   selectedCount?: number
   createLabel: string
+  extraButtons?: ReactNode
   currentPage: number
   totalPages: number
   onPageChange: (page: number) => void
@@ -614,6 +617,7 @@ function InfoTableFrame({
             删除
           </Button>
           <Button className="px-4 py-2" onClick={onCreateClick}>{createLabel}</Button>
+          {extraButtons}
         </div>
       </div>
 
