@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { DialogFrame } from '@/components/ui/dialog-frame'
 import { Panel } from '@/components/ui/panel'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { insurerInfoRecords, partnerInfoRecords, serviceProviderInfoRecords } from '@/lib/mock-data'
+import { insurerCascade, insurerInfoRecords, partnerInfoRecords, serviceProviderInfoRecords } from '@/lib/mock-data'
 import { cn } from '@/lib/utils'
 
 type OrganizationsViewMode = 'insurer' | 'partner' | 'provider'
@@ -21,16 +21,98 @@ type ProviderRecord = (typeof serviceProviderInfoRecords)[number]
 type FieldConfig<T> = {
   key: keyof T
   label: string
-  type?: 'text' | 'select'
+  type?: 'text' | 'select' | 'cascade'
   options?: string[]
   placeholder?: string
 }
 
+type InsurerCascadeValue = {
+  headquarters: string
+  branchCompany: string
+  cityCompany: string
+  subBranch: string
+}
+
+// 保险机构四级联动：保险总司 → 保险分司 → 保险市司 → 保险支司
+function InsurerCascadeSelects({
+  value,
+  onChange,
+}: {
+  value: InsurerCascadeValue
+  onChange: (next: InsurerCascadeValue) => void
+}) {
+  const headNode = insurerCascade.find((item) => item.head === value.headquarters)
+  const provinceNode = headNode?.provinces.find((item) => item.name === value.branchCompany)
+  const cityNode = provinceNode?.cities.find((item) => item.name === value.cityCompany)
+
+  return (
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <select
+        className={inputClassName}
+        value={value.headquarters}
+        onChange={(e) =>
+          onChange({ headquarters: e.target.value, branchCompany: '', cityCompany: '', subBranch: '' })
+        }
+        aria-label="保险总司"
+      >
+        <option value="">请选择</option>
+        {insurerCascade.map((item) => (
+          <option key={item.head} value={item.head}>
+            {item.head}
+          </option>
+        ))}
+      </select>
+      <select
+        className={inputClassName}
+        value={value.branchCompany}
+        disabled={!headNode}
+        onChange={(e) => onChange({ ...value, branchCompany: e.target.value, cityCompany: '', subBranch: '' })}
+        aria-label="保险分司"
+      >
+        <option value="">请选择</option>
+        {headNode?.provinces.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={inputClassName}
+        value={value.cityCompany}
+        disabled={!provinceNode}
+        onChange={(e) => onChange({ ...value, cityCompany: e.target.value, subBranch: '' })}
+        aria-label="保险市司"
+      >
+        <option value="">请选择</option>
+        {provinceNode?.cities.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={inputClassName}
+        value={value.subBranch}
+        disabled={!cityNode}
+        onChange={(e) => onChange({ ...value, subBranch: e.target.value })}
+        aria-label="保险支司"
+      >
+        <option value="">请选择</option>
+        {cityNode?.districts.map((district) => (
+          <option key={district} value={district}>
+            {district}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 const insurerFieldConfigs: FieldConfig<InsurerRecord>[] = [
-  { key: 'headquarters', label: '保险总公司名称', placeholder: '请输入保险总公司名称' },
-  { key: 'branchCompany', label: '分公司名称', placeholder: '请输入分公司名称' },
-  { key: 'cityCompany', label: '市公司名称', placeholder: '请输入市公司名称' },
-  { key: 'subBranch', label: '支公司名称', placeholder: '请输入支公司名称' },
+  { key: 'headquarters', label: '保险总司', type: 'cascade' },
+  { key: 'branchCompany', label: '保险分司', type: 'cascade' },
+  { key: 'cityCompany', label: '保险市司', type: 'cascade' },
+  { key: 'subBranch', label: '保险支司', type: 'cascade' },
   { key: 'contact', label: '联系人', placeholder: '请输入联系人姓名' },
   { key: 'mobile', label: '联系手机号', placeholder: '请输入联系手机号' },
   { key: 'email', label: '邮箱', placeholder: '请输入邮箱' },
@@ -112,22 +194,33 @@ export function OrganizationsView({ mode = 'insurer' }: { mode?: OrganizationsVi
   )
 }
 
+const emptyInsurerCascade: InsurerCascadeValue = {
+  headquarters: '',
+  branchCompany: '',
+  cityCompany: '',
+  subBranch: '',
+}
+
 function InsurerQueryPanel() {
+  const [insurerQuery, setInsurerQuery] = useState<InsurerCascadeValue>(emptyInsurerCascade)
+
   return (
     <>
       <h3 className="text-lg font-semibold text-[var(--navy)]">查询条件</h3>
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
-        <div className="grid gap-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] xl:items-end">
-          <Field label="保险公司名称">
-            <input className={inputClassName} placeholder="请输入保险公司名称，支持模糊查询" />
+        <div className="grid gap-3">
+          <Field label="保险机构（总司 / 分司 / 市司 / 支司）">
+            <InsurerCascadeSelects value={insurerQuery} onChange={setInsurerQuery} />
           </Field>
-          <Field label="联系人">
-            <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
-          </Field>
-          <Field label="关联账号名">
-            <input className={inputClassName} placeholder="请输入关联账号名，支持模糊查询" />
-          </Field>
-          <QueryActions />
+          <div className="grid gap-3 xl:grid-cols-[repeat(2,minmax(0,1fr))_auto] xl:items-end">
+            <Field label="联系人">
+              <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
+            </Field>
+            <Field label="关联账号名">
+              <input className={inputClassName} placeholder="请输入关联账号名，支持模糊查询" />
+            </Field>
+            <QueryActions />
+          </div>
         </div>
       </div>
     </>
@@ -264,10 +357,10 @@ function InsurerInfoTable() {
                   aria-label="选择当前页全部保险公司"
                 />
               </TableHead>
-              <TableHead>保险总公司名称</TableHead>
-              <TableHead>分公司名称</TableHead>
-              <TableHead>市公司名称</TableHead>
-              <TableHead>支公司名称</TableHead>
+              <TableHead>保险总司</TableHead>
+              <TableHead>保险分司</TableHead>
+              <TableHead>保险市司</TableHead>
+              <TableHead>保险支司</TableHead>
               <TableHead>联系人</TableHead>
               <TableHead>联系手机号</TableHead>
               <TableHead>邮箱</TableHead>
@@ -721,9 +814,39 @@ function OrgFormModal<T extends Record<string, string>>({
 
       <div className="max-h-[calc(100vh-var(--dialog-top-offset)-11rem)] overflow-y-auto px-5 py-4 sm:px-6">
         <div className="grid gap-3 md:grid-cols-2">
-          {fields.map((field) => (
-            <OrgField key={String(field.key)} label={field.label}>
-              {field.type === 'select' ? (
+          {fields.map((field) => {
+            if (field.type === 'cascade') {
+              if (String(field.key) !== 'headquarters') {
+                return null
+              }
+
+              const v = value as Record<string, string>
+
+              return (
+                <div key="insurerCascade" className="md:col-span-2">
+                  <OrgField label="保险机构（总司 / 分司 / 市司 / 支司）">
+                    <InsurerCascadeSelects
+                      value={{
+                        headquarters: v.headquarters ?? '',
+                        branchCompany: v.branchCompany ?? '',
+                        cityCompany: v.cityCompany ?? '',
+                        subBranch: v.subBranch ?? '',
+                      }}
+                      onChange={(next) => {
+                        onChange('headquarters' as keyof T, next.headquarters)
+                        onChange('branchCompany' as keyof T, next.branchCompany)
+                        onChange('cityCompany' as keyof T, next.cityCompany)
+                        onChange('subBranch' as keyof T, next.subBranch)
+                      }}
+                    />
+                  </OrgField>
+                </div>
+              )
+            }
+
+            return (
+              <OrgField key={String(field.key)} label={field.label}>
+                {field.type === 'select' ? (
                 <select
                   className={inputClassName}
                   value={value[field.key as string]}
@@ -741,8 +864,9 @@ function OrgFormModal<T extends Record<string, string>>({
                   placeholder={field.placeholder ?? `请输入${field.label}`}
                 />
               )}
-            </OrgField>
-          ))}
+              </OrgField>
+            )
+          })}
         </div>
       </div>
 

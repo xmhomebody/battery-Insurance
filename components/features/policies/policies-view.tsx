@@ -9,19 +9,114 @@ import { Button } from '@/components/ui/button'
 import { DialogFrame } from '@/components/ui/dialog-frame'
 import { Panel } from '@/components/ui/panel'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { policyInfoRecords, vehicleInfoRecords } from '@/lib/mock-data'
+import { insurerCascade, policyInfoRecords, reinsurerOptions, vehicleInfoRecords } from '@/lib/mock-data'
 import { cn } from '@/lib/utils'
 
 type PoliciesViewMode = 'policy' | 'vehicle'
 type PolicyRecord = Omit<(typeof policyInfoRecords)[number], 'prefix' | 'baseNumber'>
+type VehicleRecord = (typeof vehicleInfoRecords)[number]
 type PolicyFormMode = 'create' | 'detail'
 
 type PolicyFieldConfig = {
   key: keyof PolicyRecord
   label: string
-  type?: 'text' | 'select'
+  type?: 'text' | 'select' | 'cascade'
   options?: string[]
   optionItems?: { value: string; label: string }[]
+}
+
+const cascadeKeys = ['insurerHead', 'insurerProvince', 'insurerCity', 'insurerDistrict'] as const
+
+const reinsurerOptionItems = [
+  { value: '', label: '请选择' },
+  ...reinsurerOptions.map((name) => ({ value: name, label: name })),
+]
+
+type InsurerCascadeValue = {
+  insurerHead: string
+  insurerProvince: string
+  insurerCity: string
+  insurerDistrict: string
+}
+
+const placeholderSelectClassName =
+  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
+
+// 保险机构四级联动选择器：保险总司 → 保险分司(省) → 保险分司(市) → 保险分司(区/县)
+function InsurerCascade({
+  value,
+  onChange,
+}: {
+  value: InsurerCascadeValue
+  onChange: (next: InsurerCascadeValue) => void
+}) {
+  const headNode = insurerCascade.find((item) => item.head === value.insurerHead)
+  const provinceNode = headNode?.provinces.find((item) => item.name === value.insurerProvince)
+  const cityNode = provinceNode?.cities.find((item) => item.name === value.insurerCity)
+
+  return (
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <select
+        className={placeholderSelectClassName}
+        value={value.insurerHead}
+        onChange={(event) =>
+          onChange({ insurerHead: event.target.value, insurerProvince: '', insurerCity: '', insurerDistrict: '' })
+        }
+        aria-label="保险总司"
+      >
+        <option value="">请选择</option>
+        {insurerCascade.map((item) => (
+          <option key={item.head} value={item.head}>
+            {item.head}
+          </option>
+        ))}
+      </select>
+      <select
+        className={placeholderSelectClassName}
+        value={value.insurerProvince}
+        disabled={!headNode}
+        onChange={(event) =>
+          onChange({ ...value, insurerProvince: event.target.value, insurerCity: '', insurerDistrict: '' })
+        }
+        aria-label="保险分司"
+      >
+        <option value="">请选择</option>
+        {headNode?.provinces.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={placeholderSelectClassName}
+        value={value.insurerCity}
+        disabled={!provinceNode}
+        onChange={(event) => onChange({ ...value, insurerCity: event.target.value, insurerDistrict: '' })}
+        aria-label="保险市司"
+      >
+        <option value="">请选择</option>
+        {provinceNode?.cities.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={placeholderSelectClassName}
+        value={value.insurerDistrict}
+        disabled={!cityNode}
+        onChange={(event) => onChange({ ...value, insurerDistrict: event.target.value })}
+        aria-label="保险支司"
+      >
+        <option value="">请选择</option>
+        {cityNode?.districts.map((district) => (
+          <option key={district} value={district}>
+            {district}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
 }
 
 const entryStatusOptions = [
@@ -49,8 +144,11 @@ const policyFieldConfigs: PolicyFieldConfig[] = [
   { key: 'policyNumber', label: '保单编号' },
   { key: 'entryStatus', label: '录入状态', type: 'select', optionItems: entryStatusOptions },
   { key: 'insuredStatus', label: '投保状态', type: 'select', options: ['已投保', '未投保'] },
-  { key: 'insurerHeadquarters', label: '保险公司总公司' },
-  { key: 'insurerBranch', label: '保险公司机构名称' },
+  { key: 'insurerHead', label: '保险总司', type: 'cascade' },
+  { key: 'insurerProvince', label: '保险分司', type: 'cascade' },
+  { key: 'insurerCity', label: '保险市司', type: 'cascade' },
+  { key: 'insurerDistrict', label: '保险支司', type: 'cascade' },
+  { key: 'reinsurer', label: '再保公司名称', type: 'select', optionItems: reinsurerOptionItems },
   { key: 'applicant', label: '投保人' },
   { key: 'insured', label: '被保险人' },
   { key: 'location', label: '标的所在地' },
@@ -129,7 +227,16 @@ export function PoliciesView({ mode = 'policy' }: { mode?: PoliciesViewMode }) {
   )
 }
 
+const emptyInsurerCascade: InsurerCascadeValue = {
+  insurerHead: '',
+  insurerProvince: '',
+  insurerCity: '',
+  insurerDistrict: '',
+}
+
 function PolicyQueryPanel() {
+  const [insurerQuery, setInsurerQuery] = useState<InsurerCascadeValue>(emptyInsurerCascade)
+
   return (
     <>
       <div>
@@ -191,11 +298,18 @@ function PolicyQueryPanel() {
               placeholder="请输入被保险人，支持模糊查询"
             />
           </Field>
-          <Field label="保险公司名称">
-            <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
-              placeholder="请输入保险公司名称，支持模糊查询"
-            />
+          <Field label="保险机构（总司 / 分司 / 市司 / 支司）" className="md:col-span-2 xl:col-span-4">
+            <InsurerCascade value={insurerQuery} onChange={setInsurerQuery} />
+          </Field>
+          <Field label="再保公司名称">
+            <select className={placeholderSelectClassName}>
+              <option value="">请选择</option>
+              {reinsurerOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="保单类别">
             <select className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]">
@@ -302,41 +416,21 @@ function VehicleQueryPanel() {
               <option>江淮 1 卡</option>
             </select>
           </Field>
-          <Field label="车辆型号">
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+          <Field label="车辆型号" className="sm:w-64">
             <input
               className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
               placeholder="请输入车辆型号，支持模糊查询"
             />
           </Field>
-          <Field label="关联保单编号">
-            <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
-              placeholder="请输入关联保单编号，支持模糊查询"
-            />
-          </Field>
-          <Field label="保险公司机构">
-            <select className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]">
-              <option>请选择保险公司机构</option>
-              <option>人保江苏 / 苏州分公司</option>
-              <option>太保上海 / 闵行分公司</option>
-              <option>平安浙江 / 杭州分公司</option>
-              <option>人保江苏 / 无锡分公司</option>
-            </select>
-          </Field>
-          <Field label="是否绑定电池">
-            <select className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]">
-              <option>请选择绑定状态</option>
-              <option>已绑定</option>
-              <option>未绑定</option>
-            </select>
-          </Field>
-        </div>
-
-        <div className="mt-4 flex justify-end gap-3">
-          <Button variant="secondary" className="px-4 py-2">
-            重置
-          </Button>
-          <Button className="px-4 py-2">查询</Button>
+          <div className="flex gap-3 sm:ml-auto">
+            <Button variant="secondary" className="px-4 py-2">
+              重置
+            </Button>
+            <Button className="px-4 py-2">查询</Button>
+          </div>
         </div>
       </div>
     </>
@@ -387,8 +481,11 @@ function PolicyInfoTable() {
       policyNumber: `NEW-${new Date().getFullYear()}-${String(records.length + 1).padStart(6, '0')}`,
       entryStatus: '000',
       insuredStatus: '已投保',
-      insurerHeadquarters: '',
-      insurerBranch: '',
+      insurerHead: '',
+      insurerProvince: '',
+      insurerCity: '',
+      insurerDistrict: '',
+      reinsurer: '',
       applicant: '',
       insured: '',
       location: '',
@@ -525,8 +622,11 @@ function PolicyInfoTable() {
               <TableHead>保单编号</TableHead>
               <TableHead>录入状态</TableHead>
               <TableHead>投保状态</TableHead>
-              <TableHead>保险公司总公司</TableHead>
-              <TableHead>保险公司机构名称</TableHead>
+              <TableHead>保险总司</TableHead>
+              <TableHead>保险分司</TableHead>
+              <TableHead>保险市司</TableHead>
+              <TableHead>保险支司</TableHead>
+              <TableHead>再保公司名称</TableHead>
               <TableHead>投保人</TableHead>
               <TableHead>被保险人</TableHead>
               <TableHead>标的所在地</TableHead>
@@ -576,8 +676,11 @@ function PolicyInfoTable() {
                 <TableCell>
                   <Badge tone={record.insuredStatus === '已投保' ? 'positive' : 'warning'}>{record.insuredStatus}</Badge>
                 </TableCell>
-                <TableCell>{record.insurerHeadquarters}</TableCell>
-                <TableCell>{record.insurerBranch}</TableCell>
+                <TableCell>{record.insurerHead}</TableCell>
+                <TableCell>{record.insurerProvince}</TableCell>
+                <TableCell>{record.insurerCity}</TableCell>
+                <TableCell>{record.insurerDistrict}</TableCell>
+                <TableCell>{record.reinsurer || '—'}</TableCell>
                 <TableCell>{record.applicant}</TableCell>
                 <TableCell>{record.insured}</TableCell>
                 <TableCell>{record.location}</TableCell>
@@ -672,12 +775,50 @@ function VehicleInfoTable() {
   const pageSize = 10
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedVins, setSelectedVins] = useState<string[]>([])
-  const totalRecords = vehicleInfoRecords.length
+  const [records, setRecords] = useState<VehicleRecord[]>(vehicleInfoRecords)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [formState, setFormState] = useState<VehicleRecord | null>(null)
+  const totalRecords = records.length
   const totalPages = Math.ceil(totalRecords / pageSize)
   const startIndex = (currentPage - 1) * pageSize
-  const pagedRecords = vehicleInfoRecords.slice(startIndex, startIndex + pageSize)
+  const pagedRecords = records.slice(startIndex, startIndex + pageSize)
   const allCurrentPageSelected =
     pagedRecords.length > 0 && pagedRecords.every((record) => selectedVins.includes(record.vin))
+
+  const emptyVehicle: VehicleRecord = {
+    vin: '',
+    plateNumber: '',
+    vehicleType: '商用车',
+    brand: '福田欧马可',
+    model: '',
+    linkedPolicy: '—',
+    batteryStatus: '未绑定',
+    insurerBranch: '',
+  }
+
+  function openCreateModal() {
+    setFormState(emptyVehicle)
+    setCreateOpen(true)
+  }
+
+  function closeCreateModal() {
+    setCreateOpen(false)
+    setFormState(null)
+  }
+
+  function handleFieldChange(key: keyof VehicleRecord, value: string) {
+    setFormState((current) => (current ? { ...current, [key]: value } : current))
+  }
+
+  function handleCreateSubmit() {
+    if (!formState) {
+      return
+    }
+
+    setRecords((current) => [formState, ...current])
+    setCurrentPage(1)
+    closeCreateModal()
+  }
 
   function handleSelectRow(vin: string, checked: boolean) {
     setSelectedVins((current) =>
@@ -695,6 +836,7 @@ function VehicleInfoTable() {
   }
 
   return (
+    <>
     <Panel className="col-span-12 overflow-hidden p-1">
       <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -703,8 +845,8 @@ function VehicleInfoTable() {
           <Badge tone="neutral">已选择 {selectedVins.length} 条</Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" className="px-3 py-2">
-            批量导入
+          <Button className="px-3 py-2" onClick={openCreateModal}>
+            创建车辆信息
           </Button>
           <Button variant="secondary" className="px-3 py-2">
             导出车辆信息
@@ -730,9 +872,6 @@ function VehicleInfoTable() {
               <TableHead>车辆类型</TableHead>
               <TableHead>车辆品牌</TableHead>
               <TableHead>车辆型号</TableHead>
-              <TableHead>关联保单编号</TableHead>
-              <TableHead>电池绑定状态</TableHead>
-              <TableHead>保险公司机构</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -752,11 +891,6 @@ function VehicleInfoTable() {
                 <TableCell>{record.vehicleType}</TableCell>
                 <TableCell>{record.brand}</TableCell>
                 <TableCell>{record.model}</TableCell>
-                <TableCell>{record.linkedPolicy}</TableCell>
-                <TableCell>
-                  <Badge tone={record.batteryStatus === '已绑定' ? 'positive' : 'warning'}>{record.batteryStatus}</Badge>
-                </TableCell>
-                <TableCell>{record.insurerBranch}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -801,6 +935,93 @@ function VehicleInfoTable() {
         </div>
       </div>
     </Panel>
+
+    {createOpen && formState ? (
+      <VehicleFormModal
+        value={formState}
+        onChange={handleFieldChange}
+        onClose={closeCreateModal}
+        onSubmit={handleCreateSubmit}
+      />
+    ) : null}
+    </>
+  )
+}
+
+const vehicleFieldConfigs: {
+  key: keyof VehicleRecord
+  label: string
+  type?: 'text' | 'select'
+  options?: string[]
+}[] = [
+  { key: 'vin', label: 'VIN 码' },
+  { key: 'plateNumber', label: '车牌号' },
+  { key: 'vehicleType', label: '车辆类型', type: 'select', options: ['私家车', '商用车'] },
+  {
+    key: 'brand',
+    label: '车辆品牌',
+    type: 'select',
+    options: ['福田欧马可', '上汽大通', '吉利银河', '江淮 1 卡'],
+  },
+  { key: 'model', label: '车辆型号' },
+]
+
+function VehicleFormModal({
+  value,
+  onChange,
+  onClose,
+  onSubmit,
+}: {
+  value: VehicleRecord
+  onChange: (key: keyof VehicleRecord, value: string) => void
+  onClose: () => void
+  onSubmit: () => void
+}) {
+  return (
+    <DialogFrame panelClassName="max-w-2xl">
+      <div className="border-b border-[var(--line)] px-5 py-4 sm:px-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--primary-deep)]">保单管理</p>
+        <h3 className="mt-1 text-xl font-semibold text-[var(--navy)]">创建车辆信息</h3>
+      </div>
+
+      <div className="max-h-[calc(100vh-var(--dialog-top-offset)-11rem)] overflow-y-auto px-5 py-4 sm:px-6">
+        <div className="grid gap-3 md:grid-cols-2">
+          {vehicleFieldConfigs.map((field) => (
+            <Field key={String(field.key)} label={field.label}>
+              {field.type === 'select' ? (
+                <select
+                  className={inputClassName}
+                  value={value[field.key]}
+                  onChange={(event) => onChange(field.key, event.target.value)}
+                >
+                  {(field.options ?? []).map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  className={inputClassName}
+                  value={value[field.key]}
+                  onChange={(event) => onChange(field.key, event.target.value)}
+                  placeholder={`请输入${field.label}`}
+                />
+              )}
+            </Field>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-3 border-t border-[var(--line)] px-5 py-4 sm:px-6">
+        <Button variant="secondary" className="px-5 py-2" onClick={onClose}>
+          关闭
+        </Button>
+        <Button className="px-5 py-2" onClick={onSubmit}>
+          立即提交
+        </Button>
+      </div>
+    </DialogFrame>
   )
 }
 
@@ -828,9 +1049,39 @@ function PolicyFormModal({
 
       <div className="max-h-[calc(100vh-var(--dialog-top-offset)-11rem)] overflow-y-auto px-5 py-4 sm:px-6">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {policyFieldConfigs.map((field) => (
-            <Field key={String(field.key)} label={field.label}>
-              {field.type === 'select' ? (
+          {policyFieldConfigs.map((field) => {
+            if (field.type === 'cascade') {
+              if (field.key !== 'insurerHead') {
+                return null
+              }
+
+              return (
+                <Field
+                  key="insurerCascade"
+                  label="保险机构（总司 / 分司 / 市司 / 支司）"
+                  className="md:col-span-2 xl:col-span-3"
+                >
+                  <InsurerCascade
+                    value={{
+                      insurerHead: value.insurerHead,
+                      insurerProvince: value.insurerProvince,
+                      insurerCity: value.insurerCity,
+                      insurerDistrict: value.insurerDistrict,
+                    }}
+                    onChange={(next) => {
+                      onChange('insurerHead', next.insurerHead)
+                      onChange('insurerProvince', next.insurerProvince)
+                      onChange('insurerCity', next.insurerCity)
+                      onChange('insurerDistrict', next.insurerDistrict)
+                    }}
+                  />
+                </Field>
+              )
+            }
+
+            return (
+              <Field key={String(field.key)} label={field.label}>
+                {field.type === 'select' ? (
                 <select
                   className={inputClassName}
                   value={value[field.key]}
@@ -856,8 +1107,9 @@ function PolicyFormModal({
                   placeholder={`请输入${field.label}`}
                 />
               )}
-            </Field>
-          ))}
+              </Field>
+            )
+          })}
         </div>
       </div>
 

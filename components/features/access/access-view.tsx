@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DialogFrame } from '@/components/ui/dialog-frame'
 import { Panel } from '@/components/ui/panel'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { accountInfoRecords } from '@/lib/mock-data'
+import { accountInfoRecords, insurerCascade, reinsurerOptions } from '@/lib/mock-data'
 
 type AccountRecord = (typeof accountInfoRecords)[number]
 type AccountFormMode = 'create' | 'detail'
@@ -15,8 +15,169 @@ type AccountFormMode = 'create' | 'detail'
 const inputClassName =
   'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
 
-const roleOptions = ['超级管理员', '运营人员', '保险公司人员']
+const roleOptions = ['超级管理员', '运营人员', '保险公司人员', '再保公司人员']
 const statusOptions = ['开启', '停用']
+
+// 超级管理员 / 运营人员固定所属机构
+const FIXED_ORG = '中睿保(上海)科技有限公司'
+const internalRoles = ['超级管理员', '运营人员']
+
+type InsurerCascadeValue = { head: string; province: string; city: string; district: string }
+const emptyCascade: InsurerCascadeValue = { head: '', province: '', city: '', district: '' }
+
+// 所属公司 = 保险总司 + 选到的最后一级公司名称；若仅选保险总司则显示保险公司名称
+function deriveInsurerOrg(c: InsurerCascadeValue): string {
+  const last = c.district || c.city || c.province
+  if (last) return `${c.head}${last}`
+  return c.head || ''
+}
+
+// 详情回显时，把已存的所属公司字符串反解析为四级联动
+function parseInsurerOrg(org: string): InsurerCascadeValue {
+  for (const head of insurerCascade) {
+    if (!org.startsWith(head.head)) continue
+    const rest = org.slice(head.head.length)
+    if (!rest) return { head: head.head, province: '', city: '', district: '' }
+    for (const province of head.provinces) {
+      if (province.name === rest) {
+        return { head: head.head, province: province.name, city: '', district: '' }
+      }
+      for (const city of province.cities) {
+        if (city.name === rest) {
+          return { head: head.head, province: province.name, city: city.name, district: '' }
+        }
+        for (const district of city.districts) {
+          if (district === rest) {
+            return { head: head.head, province: province.name, city: city.name, district }
+          }
+        }
+      }
+    }
+    return { head: head.head, province: '', city: '', district: '' }
+  }
+  return emptyCascade
+}
+
+// 保险机构四级联动：保险总司 → 保险分司 → 保险市司 → 保险支司（默认请选择）
+function InsurerCascadeSelects({
+  value,
+  onChange,
+}: {
+  value: InsurerCascadeValue
+  onChange: (next: InsurerCascadeValue) => void
+}) {
+  const headNode = insurerCascade.find((item) => item.head === value.head)
+  const provinceNode = headNode?.provinces.find((item) => item.name === value.province)
+  const cityNode = provinceNode?.cities.find((item) => item.name === value.city)
+
+  return (
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <select
+        className={inputClassName}
+        value={value.head}
+        onChange={(e) => onChange({ head: e.target.value, province: '', city: '', district: '' })}
+        aria-label="保险总司"
+      >
+        <option value="">请选择</option>
+        {insurerCascade.map((item) => (
+          <option key={item.head} value={item.head}>
+            {item.head}
+          </option>
+        ))}
+      </select>
+      <select
+        className={inputClassName}
+        value={value.province}
+        disabled={!headNode}
+        onChange={(e) => onChange({ ...value, province: e.target.value, city: '', district: '' })}
+        aria-label="保险分司"
+      >
+        <option value="">请选择</option>
+        {headNode?.provinces.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={inputClassName}
+        value={value.city}
+        disabled={!provinceNode}
+        onChange={(e) => onChange({ ...value, city: e.target.value, district: '' })}
+        aria-label="保险市司"
+      >
+        <option value="">请选择</option>
+        {provinceNode?.cities.map((item) => (
+          <option key={item.name} value={item.name}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={inputClassName}
+        value={value.district}
+        disabled={!cityNode}
+        onChange={(e) => onChange({ ...value, district: e.target.value })}
+        aria-label="保险支司"
+      >
+        <option value="">请选择</option>
+        {cityNode?.districts.map((district) => (
+          <option key={district} value={district}>
+            {district}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+// 按角色渲染所属机构控件：内部角色固定机构 / 保险公司人员四级联动 / 再保公司人员单选
+function OrgControl({
+  role,
+  cascade,
+  onCascadeChange,
+  reinsurer,
+  onReinsurerChange,
+}: {
+  role: string
+  cascade: InsurerCascadeValue
+  onCascadeChange: (next: InsurerCascadeValue) => void
+  reinsurer: string
+  onReinsurerChange: (next: string) => void
+}) {
+  if (internalRoles.includes(role)) {
+    return (
+      <div className={`${inputClassName} bg-[rgba(22,50,79,0.04)] text-[var(--muted)]`}>{FIXED_ORG}</div>
+    )
+  }
+
+  if (role === '保险公司人员') {
+    const derived = deriveInsurerOrg(cascade)
+    return (
+      <div className="space-y-2">
+        <InsurerCascadeSelects value={cascade} onChange={onCascadeChange} />
+        <p className="text-xs text-[var(--muted)]">
+          所属公司：<span className="font-medium text-[var(--foreground)]">{derived || '—'}</span>
+        </p>
+      </div>
+    )
+  }
+
+  if (role === '再保公司人员') {
+    return (
+      <select className={inputClassName} value={reinsurer} onChange={(e) => onReinsurerChange(e.target.value)}>
+        <option value="">请选择</option>
+        {reinsurerOptions.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+    )
+  }
+
+  return <div className={`${inputClassName} bg-[rgba(22,50,79,0.04)] text-[var(--muted)]`}>请先选择账号角色</div>
+}
 
 const emptyAccount: AccountRecord = {
   accountName: '',
@@ -41,7 +202,16 @@ export function AccessView() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [createPassword, setCreatePassword] = useState('')
   const [createConfirmPassword, setCreateConfirmPassword] = useState('')
+  const [queryRole, setQueryRole] = useState('')
+  const [queryCascade, setQueryCascade] = useState<InsurerCascadeValue>(emptyCascade)
+  const [queryReinsurer, setQueryReinsurer] = useState('')
   const totalPages = 1
+
+  function handleQueryRoleChange(nextRole: string) {
+    setQueryRole(nextRole)
+    setQueryCascade(emptyCascade)
+    setQueryReinsurer('')
+  }
 
   function openCreateModal() {
     setModalMode('create')
@@ -97,11 +267,17 @@ export function AccessView() {
               <input className={inputClassName} placeholder="请输入账号名称，支持模糊查询" />
             </Field>
             <Field label="账号角色">
-              <select className={inputClassName}>
-                <option>请选择账号角色</option>
-                <option>超级管理员</option>
-                <option>运营人员</option>
-                <option>保险公司人员</option>
+              <select
+                className={inputClassName}
+                value={queryRole}
+                onChange={(e) => handleQueryRoleChange(e.target.value)}
+              >
+                <option value="">请选择账号角色</option>
+                {roleOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="状态">
@@ -114,14 +290,17 @@ export function AccessView() {
             <Field label="姓名">
               <input className={inputClassName} placeholder="请输入姓名，支持模糊查询" />
             </Field>
-            <Field label="所属机构">
-              <select className={inputClassName}>
-                <option>请选择所属机构</option>
-                <option>中睿保总部</option>
-                <option>人保江苏分公司</option>
-                <option>平安杭州分公司</option>
-                <option>太保上海分公司</option>
-              </select>
+            <Field
+              label="所属机构"
+              className={queryRole === '保险公司人员' ? 'xl:col-span-3' : undefined}
+            >
+              <OrgControl
+                role={queryRole}
+                cascade={queryCascade}
+                onCascadeChange={setQueryCascade}
+                reinsurer={queryReinsurer}
+                onReinsurerChange={setQueryReinsurer}
+              />
             </Field>
             <Field label="创建时间">
               <div className="grid grid-cols-2 gap-2">
@@ -243,6 +422,35 @@ function AccountFormModal({
   onClose: () => void
   onSubmit: () => void
 }) {
+  const [cascade, setCascade] = useState<InsurerCascadeValue>(() =>
+    value.role === '保险公司人员' ? parseInsurerOrg(value.org) : emptyCascade,
+  )
+  const [reinsurer, setReinsurer] = useState(() =>
+    value.role === '再保公司人员' ? value.org : '',
+  )
+
+  // 按角色规则推导并同步所属机构
+  useEffect(() => {
+    let org = ''
+    if (internalRoles.includes(value.role)) {
+      org = FIXED_ORG
+    } else if (value.role === '保险公司人员') {
+      org = deriveInsurerOrg(cascade)
+    } else if (value.role === '再保公司人员') {
+      org = reinsurer
+    }
+
+    if (org !== value.org) {
+      onChange('org', org)
+    }
+  }, [value.role, value.org, cascade, reinsurer, onChange])
+
+  function handleRoleChange(nextRole: string) {
+    onChange('role', nextRole)
+    setCascade(emptyCascade)
+    setReinsurer('')
+  }
+
   return (
     <DialogFrame panelClassName="max-w-2xl">
       <div className="border-b border-[var(--line)] px-5 py-4 sm:px-6">
@@ -266,7 +474,7 @@ function AccountFormModal({
             <select
               className={inputClassName}
               value={value.role}
-              onChange={(e) => onChange('role', e.target.value)}
+              onChange={(e) => handleRoleChange(e.target.value)}
             >
               {roleOptions.map((opt) => (
                 <option key={opt}>{opt}</option>
@@ -297,12 +505,16 @@ function AccountFormModal({
               placeholder="请输入邮箱"
             />
           </Field>
-          <Field label="所属机构">
-            <input
-              className={inputClassName}
-              value={value.org}
-              onChange={(e) => onChange('org', e.target.value)}
-              placeholder="请输入所属机构"
+          <Field
+            label="所属机构"
+            className={value.role === '保险公司人员' ? 'md:col-span-2' : undefined}
+          >
+            <OrgControl
+              role={value.role}
+              cascade={cascade}
+              onCascadeChange={setCascade}
+              reinsurer={reinsurer}
+              onReinsurerChange={setReinsurer}
             />
           </Field>
           <Field label="状态">
@@ -374,13 +586,15 @@ function AccountFormModal({
 
 function Field({
   label,
+  className,
   children,
 }: {
   label: string
+  className?: string
   children: React.ReactNode
 }) {
   return (
-    <div>
+    <div className={className}>
       <label className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-[var(--muted)]">{label}</label>
       {children}
     </div>

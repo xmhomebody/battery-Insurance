@@ -9,6 +9,7 @@ import {
   dashboardMetrics,
   detectionProvinceRanking,
   exceptionProvinceRanking,
+  insurerCascade,
   insurerPolicyRanking,
   policyMixData,
   policyRegionDistribution,
@@ -42,47 +43,97 @@ const exceptionTabs = [
   { label: 'SOH 衰减预警数', value: 'soh' },
 ] as const
 
-const cityOptions = {
-  广东省: ['广州市', '深圳市', '佛山市'],
-  安徽省: ['合肥市', '芜湖市', '滁州市'],
-} as const
-
 type RangeKey = (typeof rangeTabs)[number]['value']
 type ExceptionKey = (typeof exceptionTabs)[number]['value']
 
 // 仪表盘页面 —— 展示首页概览、统计看板和排行分布。
 export function DashboardView() {
-  const [province, setProvince] = useState<keyof typeof cityOptions>('广东省')
-  const [city, setCity] = useState<(typeof cityOptions)[keyof typeof cityOptions][number]>('广州市')
   const [policyMixTab, setPolicyMixTab] = useState<MixTabKey>('total')
 
-  function handleProvinceChange(nextProvince: keyof typeof cityOptions) {
-    setProvince(nextProvince)
-    setCity(cityOptions[nextProvince][0])
+  const defaultHead = insurerCascade[0]
+  const defaultProvince = defaultHead.provinces[0]
+  const defaultCity = defaultProvince.cities[0]
+  const [insurerHead, setInsurerHead] = useState(defaultHead.head)
+  const [insurerProvince, setInsurerProvince] = useState(defaultProvince.name)
+  const [insurerCity, setInsurerCity] = useState(defaultCity.name)
+  const [insurerDistrict, setInsurerDistrict] = useState(defaultCity.districts[0])
+
+  const headNode = insurerCascade.find((item) => item.head === insurerHead)
+  const provinceNode = headNode?.provinces.find((item) => item.name === insurerProvince)
+  const cityNode = provinceNode?.cities.find((item) => item.name === insurerCity)
+
+  function handleHeadChange(nextHead: string) {
+    const node = insurerCascade.find((item) => item.head === nextHead)
+    const province = node?.provinces[0]
+    const city = province?.cities[0]
+    setInsurerHead(nextHead)
+    setInsurerProvince(province?.name ?? '')
+    setInsurerCity(city?.name ?? '')
+    setInsurerDistrict(city?.districts[0] ?? '')
+  }
+
+  function handleProvinceChange(nextProvince: string) {
+    const province = headNode?.provinces.find((item) => item.name === nextProvince)
+    const city = province?.cities[0]
+    setInsurerProvince(nextProvince)
+    setInsurerCity(city?.name ?? '')
+    setInsurerDistrict(city?.districts[0] ?? '')
+  }
+
+  function handleCityChange(nextCity: string) {
+    const city = provinceNode?.cities.find((item) => item.name === nextCity)
+    setInsurerCity(nextCity)
+    setInsurerDistrict(city?.districts[0] ?? '')
   }
 
   return (
     <div className="panel-grid lg:grid-cols-12">
-      <div className="col-span-12 grid max-w-md gap-3 sm:grid-cols-2">
+      <div className="col-span-12 grid max-w-4xl gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <select
-          value={province}
-          onChange={(event) => handleProvinceChange(event.target.value as keyof typeof cityOptions)}
+          value={insurerHead}
+          onChange={(event) => handleHeadChange(event.target.value)}
+          aria-label="保险总司"
           className="w-full rounded-[1rem] border border-[var(--line)] bg-white/80 px-4 py-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
         >
-          {Object.keys(cityOptions).map((item) => (
-            <option key={item} value={item}>
-              {item}
+          {insurerCascade.map((item) => (
+            <option key={item.head} value={item.head}>
+              {item.head}
             </option>
           ))}
         </select>
         <select
-          value={city}
-          onChange={(event) => setCity(event.target.value as (typeof cityOptions)[keyof typeof cityOptions][number])}
+          value={insurerProvince}
+          onChange={(event) => handleProvinceChange(event.target.value)}
+          aria-label="保险分司"
           className="w-full rounded-[1rem] border border-[var(--line)] bg-white/80 px-4 py-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
         >
-          {cityOptions[province].map((item) => (
-            <option key={item} value={item}>
-              {item}
+          {headNode?.provinces.map((item) => (
+            <option key={item.name} value={item.name}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={insurerCity}
+          onChange={(event) => handleCityChange(event.target.value)}
+          aria-label="保险市司"
+          className="w-full rounded-[1rem] border border-[var(--line)] bg-white/80 px-4 py-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+        >
+          {provinceNode?.cities.map((item) => (
+            <option key={item.name} value={item.name}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={insurerDistrict}
+          onChange={(event) => setInsurerDistrict(event.target.value)}
+          aria-label="保险支司"
+          className="w-full rounded-[1rem] border border-[var(--line)] bg-white/80 px-4 py-3 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+        >
+          {cityNode?.districts.map((district) => (
+            <option key={district} value={district}>
+              {district}
             </option>
           ))}
         </select>
