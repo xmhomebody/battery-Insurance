@@ -148,7 +148,7 @@ const policyFieldConfigs: PolicyFieldConfig[] = [
   { key: 'insurerProvince', label: '保险分司', type: 'cascade' },
   { key: 'insurerCity', label: '保险市司', type: 'cascade' },
   { key: 'insurerDistrict', label: '保险支司', type: 'cascade' },
-  { key: 'reinsurer', label: '再保公司名称', type: 'select', optionItems: reinsurerOptionItems },
+  { key: 'reinsurer', label: '再保人', type: 'select', optionItems: reinsurerOptionItems },
   { key: 'applicant', label: '投保人' },
   { key: 'insured', label: '被保险人' },
   { key: 'location', label: '标的所在地' },
@@ -301,7 +301,7 @@ function PolicyQueryPanel() {
           <Field label="保险机构（总司 / 分司 / 市司 / 支司）" className="md:col-span-2 xl:col-span-4">
             <InsurerCascade value={insurerQuery} onChange={setInsurerQuery} />
           </Field>
-          <Field label="再保公司名称">
+          <Field label="再保人">
             <select className={placeholderSelectClassName}>
               <option value="">请选择</option>
               {reinsurerOptions.map((name) => (
@@ -626,7 +626,7 @@ function PolicyInfoTable() {
               <TableHead>保险分司</TableHead>
               <TableHead>保险市司</TableHead>
               <TableHead>保险支司</TableHead>
-              <TableHead>再保公司名称</TableHead>
+              <TableHead>再保人</TableHead>
               <TableHead>投保人</TableHead>
               <TableHead>被保险人</TableHead>
               <TableHead>标的所在地</TableHead>

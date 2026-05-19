@@ -9,12 +9,13 @@ import { Button } from '@/components/ui/button'
 import { DialogFrame } from '@/components/ui/dialog-frame'
 import { Panel } from '@/components/ui/panel'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { insurerCascade, insurerInfoRecords, partnerInfoRecords, serviceProviderInfoRecords } from '@/lib/mock-data'
+import { insurerCascade, insurerInfoRecords, partnerInfoRecords, reinsurerInfoRecords, serviceProviderInfoRecords } from '@/lib/mock-data'
 import { cn } from '@/lib/utils'
 
-type OrganizationsViewMode = 'insurer' | 'partner' | 'provider'
+type OrganizationsViewMode = 'insurer' | 'reinsurer' | 'partner' | 'provider'
 type OrgFormMode = 'create' | 'detail'
 type InsurerRecord = (typeof insurerInfoRecords)[number]
+type ReinsurerRecord = (typeof reinsurerInfoRecords)[number]
 type PartnerRecord = (typeof partnerInfoRecords)[number]
 type ProviderRecord = (typeof serviceProviderInfoRecords)[number]
 
@@ -149,6 +150,7 @@ const providerFieldConfigs: FieldConfig<ProviderRecord>[] = [
 
 const tabs = [
   { href: '/organizations', label: '保险公司信息', mode: 'insurer' as const },
+  { href: '/organizations/reinsurers', label: '再保公司信息', mode: 'reinsurer' as const },
   { href: '/organizations/partners', label: '合作方信息', mode: 'partner' as const },
   { href: '/organizations/providers', label: '服务商信息', mode: 'provider' as const },
 ]
@@ -186,10 +188,10 @@ export function OrganizationsView({ mode = 'insurer' }: { mode?: OrganizationsVi
       </Panel>
 
       <Panel className="col-span-12 p-3 sm:p-3.5">
-        {mode === 'insurer' ? <InsurerQueryPanel /> : mode === 'partner' ? <PartnerQueryPanel /> : <ProviderQueryPanel />}
+        {mode === 'insurer' ? <InsurerQueryPanel /> : mode === 'reinsurer' ? <ReinsurerQueryPanel /> : mode === 'partner' ? <PartnerQueryPanel /> : <ProviderQueryPanel />}
       </Panel>
 
-      {mode === 'insurer' ? <InsurerInfoTable /> : mode === 'partner' ? <PartnerInfoTable /> : <ProviderInfoTable />}
+      {mode === 'insurer' ? <InsurerInfoTable /> : mode === 'reinsurer' ? <ReinsurerInfoTable /> : mode === 'partner' ? <PartnerInfoTable /> : <ProviderInfoTable />}
     </div>
   )
 }
@@ -221,6 +223,28 @@ function InsurerQueryPanel() {
             </Field>
             <QueryActions />
           </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function ReinsurerQueryPanel() {
+  return (
+    <>
+      <h3 className="text-lg font-semibold text-[var(--navy)]">查询条件</h3>
+      <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
+        <div className="grid gap-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] xl:items-end">
+          <Field label="再保人公司名称">
+            <input className={inputClassName} placeholder="请输入再保人公司名称，支持模糊查询" />
+          </Field>
+          <Field label="再保公司联系人">
+            <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
+          </Field>
+          <Field label="再保公司联系人邮件">
+            <input className={inputClassName} placeholder="请输入联系人邮件，支持模糊查询" />
+          </Field>
+          <QueryActions />
         </div>
       </div>
     </>
@@ -403,6 +427,133 @@ function InsurerInfoTable() {
           category="机构管理"
           mode={modalMode}
           fields={insurerFieldConfigs}
+          value={formState}
+          onChange={handleFieldChange}
+          onClose={closeModal}
+          onSubmit={handleSubmit}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function ReinsurerInfoTable() {
+  const [records, setRecords] = useState(reinsurerInfoRecords)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [modalMode, setModalMode] = useState<OrgFormMode | null>(null)
+  const [editingKey, setEditingKey] = useState<string | null>(null)
+  const [formState, setFormState] = useState<ReinsurerRecord | null>(null)
+
+  const pageSize = 10
+  const totalRecords = records.length
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize))
+  const startIndex = (currentPage - 1) * pageSize
+  const pagedRecords = records.slice(startIndex, startIndex + pageSize)
+  const allCurrentPageSelected =
+    pagedRecords.length > 0 && pagedRecords.every((r) => selectedKeys.includes(r.email))
+
+  const emptyRecord = useMemo<ReinsurerRecord>(
+    () => ({ companyName: '', contact: '', email: '' }),
+    [],
+  )
+
+  function openCreateModal() { setModalMode('create'); setEditingKey(null); setFormState(emptyRecord) }
+  function openDetailModal(record: ReinsurerRecord) { setModalMode('detail'); setEditingKey(record.email); setFormState({ ...record }) }
+  function closeModal() { setModalMode(null); setEditingKey(null); setFormState(null) }
+  function handleFieldChange(key: keyof ReinsurerRecord, value: string) {
+    setFormState((current) => (current ? { ...current, [key]: value } : current))
+  }
+  function handleSubmit() {
+    if (!formState || !modalMode) return
+    if (modalMode === 'create') { setRecords((current) => [formState, ...current]); setCurrentPage(1) }
+    else if (editingKey) { setRecords((current) => current.map((r) => (r.email === editingKey ? formState : r))) }
+    closeModal()
+  }
+  function handleSelectRow(key: string, checked: boolean) {
+    setSelectedKeys((current) =>
+      checked ? Array.from(new Set([...current, key])) : current.filter((item) => item !== key),
+    )
+  }
+  function handleSelectCurrentPage(checked: boolean) {
+    const keys = pagedRecords.map((r) => r.email)
+    setSelectedKeys((current) =>
+      checked ? Array.from(new Set([...current, ...keys])) : current.filter((item) => !keys.includes(item)),
+    )
+  }
+  function handleDelete() {
+    setRecords((current) => current.filter((r) => !selectedKeys.includes(r.email)))
+    setSelectedKeys([])
+  }
+
+  const reinsurerFieldConfigs: FieldConfig<ReinsurerRecord>[] = [
+    { key: 'companyName', label: '再保人公司名称', placeholder: '请输入再保人公司名称' },
+    { key: 'contact', label: '再保公司联系人', placeholder: '请输入联系人姓名' },
+    { key: 'email', label: '再保公司联系人邮件', placeholder: '请输入联系人邮件' },
+  ]
+
+  return (
+    <>
+      <InfoTableFrame
+        title="再保公司列表"
+        totalRecords={totalRecords}
+        selectedCount={selectedKeys.length}
+        createLabel="创建再保公司"
+        extraButtons={<Button variant="secondary" className="px-4 py-2">批量导入</Button>}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+        onDeleteClick={handleDelete}
+        onCreateClick={openCreateModal}
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-14">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border border-[var(--line)] accent-[var(--navy)]"
+                  checked={allCurrentPageSelected}
+                  onChange={(event) => handleSelectCurrentPage(event.target.checked)}
+                  aria-label="选择当前页全部再保公司"
+                />
+              </TableHead>
+              <TableHead>再保人公司名称</TableHead>
+              <TableHead>再保公司联系人</TableHead>
+              <TableHead>再保公司联系人邮件</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pagedRecords.map((record) => (
+              <TableRow
+                key={record.email}
+                className="cursor-pointer hover:bg-[rgba(22,50,79,0.03)]"
+                onClick={() => openDetailModal(record)}
+              >
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border border-[var(--line)] accent-[var(--navy)]"
+                    checked={selectedKeys.includes(record.email)}
+                    onChange={(event) => handleSelectRow(record.email, event.target.checked)}
+                    aria-label={`选择 ${record.companyName}`}
+                  />
+                </TableCell>
+                <TableCell className="font-medium text-[var(--foreground)]">{record.companyName}</TableCell>
+                <TableCell>{record.contact}</TableCell>
+                <TableCell>{record.email}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </InfoTableFrame>
+
+      {modalMode && formState ? (
+        <OrgFormModal
+          title={modalMode === 'create' ? '创建再保公司' : '再保公司详情'}
+          category="机构管理"
+          mode={modalMode}
+          fields={reinsurerFieldConfigs}
           value={formState}
           onChange={handleFieldChange}
           onClose={closeModal}

@@ -31,6 +31,7 @@ export const navigationItems: NavigationItem[] = [
     hint: '保险公司、合作方与服务商台账',
     children: [
       { href: '/organizations', label: '保险公司信息' },
+      { href: '/organizations/reinsurers', label: '再保公司信息' },
       { href: '/organizations/partners', label: '合作方信息' },
       { href: '/organizations/providers', label: '服务商信息' },
     ],
@@ -652,7 +653,7 @@ export const insurerCascade = [
   },
 ]
 
-// 再保公司名称选项
+// 再保人选项
 export const reinsurerOptions = ['中再产险', '瑞士再保险', '慕尼黑再保险', '汉诺威再保险', '法国再保险']
 
 export const vehicleInfoQueryGroups = [
@@ -1092,6 +1093,12 @@ export const partnerInfoRecords = Array.from({ length: 30 }, (_, index) => ({
   liaison: ['唐嘉禾', '宋知远', '许明岚', '沈书宁', '程亦凡'][index % 5],
   mobile: `1391000${String(1200 + index).slice(-4)}`,
   email: `partner${index + 1}@example.com`,
+}))
+
+export const reinsurerInfoRecords = Array.from({ length: 30 }, (_, index) => ({
+  companyName: ['中再产险', '瑞士再保险', '慕尼黑再保险', '汉诺威再保险', '法国再保险'][index % 5] + (index >= 5 ? `（${index + 1}号）` : ''),
+  contact: ['周晓彤', '陈思源', '顾文博', '林若溪', '赵一鸣'][index % 5],
+  email: `reinsurer${index + 1}@example.com`,
 }))
 
 export const serviceProviderInfoRecords = Array.from({ length: 30 }, (_, index) => ({
