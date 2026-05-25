@@ -20,7 +20,7 @@ type PolicyFormMode = 'create' | 'detail'
 type PolicyFieldConfig = {
   key: keyof PolicyRecord
   label: string
-  type?: 'text' | 'select' | 'cascade'
+  type?: 'text' | 'select' | 'cascade' | 'location' | 'date' | 'date-range' | 'vin-tags'
   options?: string[]
   optionItems?: { value: string; label: string }[]
 }
@@ -30,6 +30,19 @@ const cascadeKeys = ['insurerHead', 'insurerProvince', 'insurerCity', 'insurerDi
 const reinsurerOptionItems = [
   { value: '', label: '请选择' },
   ...reinsurerOptions.map((name) => ({ value: name, label: name })),
+]
+
+const locationData = [
+  { province: '江苏省', cities: ['苏州市', '南京市', '无锡市', '常州市'] },
+  { province: '浙江省', cities: ['杭州市', '宁波市', '温州市', '绍兴市'] },
+  { province: '广东省', cities: ['广州市', '深圳市', '东莞市', '佛山市'] },
+  { province: '北京市', cities: ['北京市'] },
+  { province: '上海市', cities: ['上海市'] },
+  { province: '四川省', cities: ['成都市', '绵阳市', '德阳市'] },
+  { province: '山东省', cities: ['青岛市', '济南市', '烟台市'] },
+  { province: '福建省', cities: ['福州市', '厦门市', '泉州市'] },
+  { province: '湖南省', cities: ['长沙市', '株洲市', '湘潭市'] },
+  { province: '河南省', cities: ['郑州市', '洛阳市', '开封市'] },
 ]
 
 type InsurerCascadeValue = {
@@ -119,6 +132,104 @@ function InsurerCascade({
   )
 }
 
+function LocationCascade({ value, onChange }: { value: string; onChange: (val: string) => void }) {
+  const province = locationData.find((p) => value.startsWith(p.province))?.province ?? ''
+  const city = province ? value.slice(province.length) : ''
+  const provinceNode = locationData.find((p) => p.province === province)
+
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <select
+        className={placeholderSelectClassName}
+        value={province}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label="省份"
+      >
+        <option value="">请选择省份</option>
+        {locationData.map((p) => (
+          <option key={p.province} value={p.province}>{p.province}</option>
+        ))}
+      </select>
+      <select
+        className={placeholderSelectClassName}
+        value={city}
+        disabled={!provinceNode}
+        onChange={(e) => onChange(`${province}${e.target.value}`)}
+        aria-label="城市"
+      >
+        <option value="">请选择城市</option>
+        {provinceNode?.cities.map((c) => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+function VinTagInput({ value, onChange }: { value: string; onChange: (val: string) => void }) {
+  const tags = value ? value.split(',').filter(Boolean) : []
+  const [inputVal, setInputVal] = useState('')
+
+  function confirm() {
+    const trimmed = inputVal.trim().toUpperCase()
+    if (trimmed && !tags.includes(trimmed)) {
+      onChange([...tags, trimmed].join(','))
+    }
+    setInputVal('')
+  }
+
+  function removeTag(tag: string) {
+    onChange(tags.filter((t) => t !== tag).join(','))
+  }
+
+  return (
+    <div className="min-h-[2.75rem] cursor-text rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 transition focus-within:border-[var(--navy-soft)] focus-within:ring-4 focus-within:ring-[rgba(78,140,163,0.12)]">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {tags.map((tag) => (
+          <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-[var(--navy)] px-2.5 py-0.5 text-xs text-white">
+            {tag}
+            <button
+              type="button"
+              className="cursor-pointer leading-none opacity-70 transition hover:opacity-100"
+              onClick={() => removeTag(tag)}
+              aria-label={`移除 ${tag}`}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <input
+          className="min-w-[10rem] flex-1 bg-transparent text-sm outline-none placeholder:text-xs placeholder:text-[var(--muted)]"
+          value={inputVal}
+          maxLength={17}
+          placeholder={tags.length === 0 ? '输入 VIN 码，回车确认' : '继续输入 VIN 码，回车确认'}
+          onChange={(e) => setInputVal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              confirm()
+            }
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+function VinTagDisplay({ value }: { value: string }) {
+  const tags = value ? value.split(',').filter(Boolean) : []
+  if (tags.length === 0) return <span className="text-sm text-[var(--muted)]">—</span>
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {tags.map((tag) => (
+        <span key={tag} className="inline-flex items-center rounded-full border border-[rgba(22,50,79,0.2)] bg-[rgba(22,50,79,0.06)] px-2.5 py-0.5 text-xs text-[var(--navy)]">
+          {tag}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 const entryStatusOptions = [
   { value: '000', label: '保司已创建并暂存' },
   { value: '001', label: '保险公司已提交' },
@@ -148,36 +259,56 @@ const policyFieldConfigs: PolicyFieldConfig[] = [
   { key: 'insurerProvince', label: '保险分司', type: 'cascade' },
   { key: 'insurerCity', label: '保险市司', type: 'cascade' },
   { key: 'insurerDistrict', label: '保险支司', type: 'cascade' },
-  { key: 'reinsurer', label: '再保人', type: 'select', optionItems: reinsurerOptionItems },
   { key: 'applicant', label: '投保人' },
   { key: 'insured', label: '被保险人' },
-  { key: 'location', label: '标的所在地' },
-  { key: 'policyPeriod', label: '保单起止期' },
-  { key: 'servicePeriod', label: '服务有效期' },
+  { key: 'location', label: '标的所在地', type: 'location' },
+  { key: 'hasReinsurance', label: '是否有再保', type: 'select', options: ['是', '否'] },
+  { key: 'reinsurer', label: '再保人', type: 'select', optionItems: reinsurerOptionItems },
+  { key: 'policyPeriod', label: '保单起止期', type: 'date-range' },
+  { key: 'servicePeriod', label: '服务有效期', type: 'date' },
   {
     key: 'category',
     label: '保单类别',
     type: 'select',
-    options: ['SOH 保险', '延长保修', '社区责任险', '电池衰减保障', '货运与运输险'],
+    options: ['SOH 保险', '延长保修', '社区责任险', '货运与运输险'],
   },
   { key: 'insuredAmount', label: '保险金额' },
   { key: 'limitItem', label: '限额项' },
   { key: 'premium', label: '保费合计' },
   { key: 'serviceFee', label: '服务费' },
-  { key: 'packageCode', label: '套餐编号' },
+  {
+    key: 'packageCode',
+    label: '套餐编号',
+    type: 'select',
+    options: ['PK-SOH-01', 'PK-SOH-06', 'PK-SOH-08', 'PK-CARE-07', 'PK-CARE-11', 'PK-CARE-15', 'PK-BAT-04', 'PK-BAT-09', 'PK-COM-03', 'PK-LOG-02'],
+  },
   { key: 'serviceCount', label: '服务次数' },
-  { key: 'deviceCode', label: '设备编号' },
-  { key: 'serviceProvider', label: '服务商' },
+  {
+    key: 'deviceCode',
+    label: '设备编号',
+    type: 'select',
+    options: ['DEV-230811', 'DEV-198245', 'DEV-441028', 'DEV-332901', 'DEV-350204', 'DEV-110925', 'DEV-370816', 'DEV-410508', 'DEV-430106', 'DEV-510624'],
+  },
+  {
+    key: 'serviceProvider',
+    label: '服务商',
+    type: 'select',
+    options: ['沃达检测', '蓝芯养护', '南科维保', '盾安设施服务', '闽运服务', '西南检测', '豫能维保', '海岚检测', '星电售后'],
+  },
   { key: 'serviceStatus', label: '服务状态', type: 'select', options: ['未派单', '服务中', '已完成'] },
-  { key: 'vins', label: 'VIN 码' },
+  { key: 'vins', label: 'VIN 码', type: 'vin-tags' },
   { key: 'salesperson', label: '业务员' },
-  { key: 'hasReinsurance', label: '是否有再保', type: 'select', options: ['是', '否'] },
-  { key: 'partnerHeadquarters', label: '合作方总公司' },
+  {
+    key: 'partnerHeadquarters',
+    label: '合作方总公司',
+    type: 'select',
+    options: ['中城物流集团', '平安租赁渠道', '社区物业联盟', '湾区城运集团', '蜀道物流集团', '首都绿色出行联盟', '东南港运集团', '胶东港运网络', '中原物流控股', '湘江绿色交通平台'],
+  },
   { key: 'createdAt', label: '创建时间' },
 ]
 
 const inputClassName =
-  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
+  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-xs placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)] disabled:cursor-not-allowed disabled:opacity-50'
 
 const normalizedPolicyInfoRecords: PolicyRecord[] = policyInfoRecords.map(({ prefix, baseNumber, ...record }) => record)
 
@@ -247,13 +378,13 @@ function PolicyQueryPanel() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
           <Field label="保单编号">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入保单编号，支持模糊查询"
             />
           </Field>
           <Field label="关联 VIN 码">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入关联 VIN 码，支持模糊查询"
             />
           </Field>
@@ -288,13 +419,13 @@ function PolicyQueryPanel() {
           </Field>
           <Field label="投保人">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入投保人，支持模糊查询"
             />
           </Field>
           <Field label="被保险人">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入被保险人，支持模糊查询"
             />
           </Field>
@@ -346,13 +477,13 @@ function PolicyQueryPanel() {
           </Field>
           <Field label="套餐编号">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入套餐编号，支持模糊查询"
             />
           </Field>
           <Field label="设备编号">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入设备编号，支持模糊查询"
             />
           </Field>
@@ -390,13 +521,13 @@ function VehicleQueryPanel() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Field label="VIN 码">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入 VIN 码，支持模糊查询"
             />
           </Field>
           <Field label="车牌号">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入车牌号，支持模糊查询"
             />
           </Field>
@@ -421,7 +552,7 @@ function VehicleQueryPanel() {
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
           <Field label="车辆型号" className="sm:w-64">
             <input
-              className="w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]"
+              className={inputClassName}
               placeholder="请输入车辆型号，支持模糊查询"
             />
           </Field>
@@ -708,7 +839,7 @@ function PolicyInfoTable() {
                     {record.serviceStatus}
                   </Badge>
                 </TableCell>
-                <TableCell>{record.vins}</TableCell>
+                <TableCell>{record.vins ? `${record.vins.split(',').length} 个 VIN` : '—'}</TableCell>
                 <TableCell>{record.salesperson}</TableCell>
                 <TableCell>{record.hasReinsurance}</TableCell>
                 <TableCell>{record.partnerHeadquarters}</TableCell>
@@ -1038,6 +1169,15 @@ function PolicyFormModal({
   onClose: () => void
   onSubmit: () => void
 }) {
+  function handleChange(key: keyof PolicyRecord, val: string) {
+    onChange(key, val)
+    if (key === 'hasReinsurance' && val === '否') {
+      onChange('reinsurer', '')
+    }
+  }
+
+  const reinsurerLocked = value.hasReinsurance === '否'
+
   return (
     <DialogFrame panelClassName="max-w-6xl">
       <div className="border-b border-[var(--line)] px-5 py-4 sm:px-6">
@@ -1069,11 +1209,71 @@ function PolicyFormModal({
                       insurerDistrict: value.insurerDistrict,
                     }}
                     onChange={(next) => {
-                      onChange('insurerHead', next.insurerHead)
-                      onChange('insurerProvince', next.insurerProvince)
-                      onChange('insurerCity', next.insurerCity)
-                      onChange('insurerDistrict', next.insurerDistrict)
+                      handleChange('insurerHead', next.insurerHead)
+                      handleChange('insurerProvince', next.insurerProvince)
+                      handleChange('insurerCity', next.insurerCity)
+                      handleChange('insurerDistrict', next.insurerDistrict)
                     }}
+                  />
+                </Field>
+              )
+            }
+
+            if (field.type === 'location') {
+              return (
+                <Field key={String(field.key)} label={field.label}>
+                  <LocationCascade
+                    value={value.location}
+                    onChange={(val) => handleChange('location', val)}
+                  />
+                </Field>
+              )
+            }
+
+            if (field.type === 'vin-tags') {
+              return (
+                <Field key={String(field.key)} label={field.label} className="md:col-span-2 xl:col-span-3">
+                  {mode === 'create' ? (
+                    <VinTagInput value={value.vins} onChange={(val) => handleChange('vins', val)} />
+                  ) : (
+                    <VinTagDisplay value={value.vins} />
+                  )}
+                </Field>
+              )
+            }
+
+            if (field.type === 'date-range') {
+              const parts = (value[field.key] as string).split(' 至 ')
+              const start = parts[0] ?? ''
+              const end = parts[1] ?? ''
+              return (
+                <Field key={String(field.key)} label={field.label}>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      className={inputClassName}
+                      value={start}
+                      onChange={(e) => handleChange(field.key, `${e.target.value} 至 ${end}`)}
+                    />
+                    <input
+                      type="date"
+                      className={inputClassName}
+                      value={end}
+                      onChange={(e) => handleChange(field.key, `${start} 至 ${e.target.value}`)}
+                    />
+                  </div>
+                </Field>
+              )
+            }
+
+            if (field.type === 'date') {
+              return (
+                <Field key={String(field.key)} label={field.label}>
+                  <input
+                    type="date"
+                    className={inputClassName}
+                    value={value[field.key] as string}
+                    onChange={(e) => handleChange(field.key, e.target.value)}
                   />
                 </Field>
               )
@@ -1085,7 +1285,8 @@ function PolicyFormModal({
                 <select
                   className={inputClassName}
                   value={value[field.key]}
-                  onChange={(event) => onChange(field.key, event.target.value)}
+                  disabled={field.key === 'reinsurer' && reinsurerLocked}
+                  onChange={(event) => handleChange(field.key, event.target.value)}
                 >
                   {field.optionItems
                     ? field.optionItems.map((item) => (
@@ -1093,17 +1294,18 @@ function PolicyFormModal({
                           {item.label}
                         </option>
                       ))
-                    : (field.options ?? []).map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
+                    : [
+                        <option key="" value="">请选择</option>,
+                        ...(field.options ?? []).map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        )),
+                      ]}
                 </select>
               ) : (
                 <input
                   className={inputClassName}
                   value={value[field.key]}
-                  onChange={(event) => onChange(field.key, event.target.value)}
+                  onChange={(event) => handleChange(field.key, event.target.value)}
                   placeholder={`请输入${field.label}`}
                 />
               )}

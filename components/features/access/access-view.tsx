@@ -13,7 +13,7 @@ type AccountRecord = (typeof accountInfoRecords)[number]
 type AccountFormMode = 'create' | 'detail'
 
 const inputClassName =
-  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
+  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-xs placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
 
 const roleOptions = ['超级管理员', '运营人员', '保险公司人员', '再保公司人员']
 const statusOptions = ['开启', '停用']

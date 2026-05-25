@@ -127,7 +127,7 @@ const partnerFieldConfigs: FieldConfig<PartnerRecord>[] = [
     key: 'type',
     label: '类型',
     type: 'select',
-    options: ['经纪公司', '再保险公司（再保人）', '其他销售渠道'],
+    options: ['保险公司', '经纪公司', '再保险公司（再保人）', '其他销售渠道'],
   },
   { key: 'liaison', label: '对接人', placeholder: '请输入对接人姓名' },
   { key: 'mobile', label: '联系手机号', placeholder: '请输入联系手机号' },
@@ -581,7 +581,7 @@ function PartnerInfoTable() {
     pagedRecords.length > 0 && pagedRecords.every((r) => selectedKeys.includes(r.email))
 
   const emptyRecord = useMemo<PartnerRecord>(
-    () => ({ headquarters: '', branchCompany: '', type: '经纪公司', liaison: '', mobile: '', email: '' }),
+    () => ({ headquarters: '', branchCompany: '', type: '保险公司', liaison: '', mobile: '', email: '' }),
     [],
   )
 
@@ -935,7 +935,7 @@ function QueryActions() {
 }
 
 const inputClassName =
-  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
+  'w-full rounded-[0.9rem] border border-[var(--line)] bg-[rgba(243,245,241,0.86)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition placeholder:text-xs placeholder:text-[var(--muted)] focus:border-[var(--navy-soft)] focus:ring-4 focus:ring-[rgba(78,140,163,0.12)]'
 
 function OrgFormModal<T extends Record<string, string>>({
   title,
