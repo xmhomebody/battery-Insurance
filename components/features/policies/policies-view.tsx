@@ -379,13 +379,13 @@ function PolicyQueryPanel() {
           <Field label="保单编号">
             <input
               className={inputClassName}
-              placeholder="请输入保单编号，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="关联 VIN 码">
             <input
               className={inputClassName}
-              placeholder="请输入关联 VIN 码，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="是否已投保">
@@ -420,13 +420,13 @@ function PolicyQueryPanel() {
           <Field label="投保人">
             <input
               className={inputClassName}
-              placeholder="请输入投保人，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="被保险人">
             <input
               className={inputClassName}
-              placeholder="请输入被保险人，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="保险机构（总司 / 分司 / 市司 / 支司）" className="md:col-span-2 xl:col-span-4">
@@ -478,13 +478,13 @@ function PolicyQueryPanel() {
           <Field label="套餐编号">
             <input
               className={inputClassName}
-              placeholder="请输入套餐编号，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="设备编号">
             <input
               className={inputClassName}
-              placeholder="请输入设备编号，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
         </div>
@@ -522,13 +522,13 @@ function VehicleQueryPanel() {
           <Field label="VIN 码">
             <input
               className={inputClassName}
-              placeholder="请输入 VIN 码，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="车牌号">
             <input
               className={inputClassName}
-              placeholder="请输入车牌号，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <Field label="车辆类型">
@@ -553,7 +553,7 @@ function VehicleQueryPanel() {
           <Field label="车辆型号" className="sm:w-64">
             <input
               className={inputClassName}
-              placeholder="请输入车辆型号，支持模糊查询"
+              placeholder="支持模糊查询"
             />
           </Field>
           <div className="flex gap-3 sm:ml-auto">
@@ -1084,8 +1084,9 @@ const vehicleFieldConfigs: {
   label: string
   type?: 'text' | 'select'
   options?: string[]
+  maxLength?: number
 }[] = [
-  { key: 'vin', label: 'VIN 码' },
+  { key: 'vin', label: 'VIN 码', maxLength: 17 },
   { key: 'plateNumber', label: '车牌号' },
   { key: 'vehicleType', label: '车辆类型', type: 'select', options: ['私家车', '商用车'] },
   {
@@ -1137,6 +1138,7 @@ function VehicleFormModal({
                   value={value[field.key]}
                   onChange={(event) => onChange(field.key, event.target.value)}
                   placeholder={`请输入${field.label}`}
+                  maxLength={field.maxLength}
                 />
               )}
             </Field>
@@ -1251,12 +1253,14 @@ function PolicyFormModal({
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="date"
+                      lang="en-CA"
                       className={inputClassName}
                       value={start}
                       onChange={(e) => handleChange(field.key, `${e.target.value} 至 ${end}`)}
                     />
                     <input
                       type="date"
+                      lang="en-CA"
                       className={inputClassName}
                       value={end}
                       onChange={(e) => handleChange(field.key, `${start} 至 ${e.target.value}`)}
@@ -1271,6 +1275,7 @@ function PolicyFormModal({
                 <Field key={String(field.key)} label={field.label}>
                   <input
                     type="date"
+                    lang="en-CA"
                     className={inputClassName}
                     value={value[field.key] as string}
                     onChange={(e) => handleChange(field.key, e.target.value)}

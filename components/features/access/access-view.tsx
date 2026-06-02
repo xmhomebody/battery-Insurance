@@ -264,7 +264,7 @@ export function AccessView() {
         <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
           <div className="grid gap-3 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] xl:items-end">
             <Field label="账号名称">
-              <input className={inputClassName} placeholder="请输入账号名称，支持模糊查询" />
+              <input className={inputClassName} placeholder="支持模糊查询" />
             </Field>
             <Field label="账号角色">
               <select
@@ -288,7 +288,7 @@ export function AccessView() {
               </select>
             </Field>
             <Field label="姓名">
-              <input className={inputClassName} placeholder="请输入姓名，支持模糊查询" />
+              <input className={inputClassName} placeholder="支持模糊查询" />
             </Field>
             <Field
               label="所属机构"

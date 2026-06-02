@@ -273,7 +273,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {meta.title}
                 </h2>
                 {meta.orgName ? (
-                  <span className="rounded-full border border-[var(--line)] bg-white/75 px-3 py-1 text-sm text-[var(--muted-strong)]">
+                  <span className="rounded-full border border-[var(--line)] bg-white/75 px-4 py-1.5 text-3xl font-semibold tracking-tight text-[var(--navy)]">
                     {meta.orgName}
                   </span>
                 ) : null}

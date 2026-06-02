@@ -241,9 +241,9 @@ function PolicyRegionPanel() {
   return (
     <Panel className="col-span-12 p-5 xl:col-span-4">
       <ChartHeader title="保单地理位置分布" />
-      <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row">
+      <div className="mt-5 flex flex-col items-center gap-5">
         <div className="h-44 w-44 shrink-0 rounded-full shadow-[inset_0_0_0_18px_rgba(255,255,255,0.65)]" style={{ background: gradient }} />
-        <div className="grid flex-1 grid-cols-2 gap-3">
+        <div className="grid w-full grid-cols-2 gap-3">
           {policyRegionDistribution.map((item) => (
             <div key={item.region} className="flex items-center justify-between gap-2 rounded-[0.9rem] border border-[var(--line)] bg-white/[0.72] px-3 py-2">
               <span className="flex items-center gap-2 text-sm text-[var(--muted-strong)]">

@@ -135,7 +135,7 @@ function DeviceQueryPanel() {
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
           <Field label="设备编号">
-            <input className={inputClassName} placeholder="请输入设备编号，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="设备类型">
             <select className={inputClassName}>
@@ -160,7 +160,7 @@ function DeviceQueryPanel() {
             <DateRangeInputs />
           </Field>
           <Field label="设备管理员">
-            <input className={inputClassName} placeholder="请输入设备管理员，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
         </div>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -213,13 +213,13 @@ function BatteryQueryPanel() {
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
         <div className="grid gap-3 xl:grid-cols-[repeat(6,minmax(0,1fr))_auto] xl:items-end">
           <Field label="电池ID">
-            <input className={inputClassName} placeholder="请输入电池ID，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="电池厂家">
-            <input className={inputClassName} placeholder="请输入电池厂家，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="电池所有人">
-            <input className={inputClassName} placeholder="请输入电池所有人，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="电池类型">
             <select className={inputClassName}>
@@ -231,13 +231,13 @@ function BatteryQueryPanel() {
             </select>
           </Field>
           <Field label="初始SOH值">
-            <input className={inputClassName} placeholder="请输入初始SOH值，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="初始SOH值记录时间">
             <DateRangeInputs />
           </Field>
           <Field label="电池关联保单">
-            <input className={inputClassName} placeholder="请输入电池关联保单，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="电池生产时间">
             <DateRangeInputs />
@@ -249,7 +249,7 @@ function BatteryQueryPanel() {
             <DateRangeInputs />
           </Field>
           <Field label="VIN码">
-            <input className={inputClassName} placeholder="请输入VIN码，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <QueryActions />
         </div>

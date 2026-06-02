@@ -216,10 +216,10 @@ function InsurerQueryPanel() {
           </Field>
           <div className="grid gap-3 xl:grid-cols-[repeat(2,minmax(0,1fr))_auto] xl:items-end">
             <Field label="联系人">
-              <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
+              <input className={inputClassName} placeholder="支持模糊查询" />
             </Field>
             <Field label="关联账号名">
-              <input className={inputClassName} placeholder="请输入关联账号名，支持模糊查询" />
+              <input className={inputClassName} placeholder="支持模糊查询" />
             </Field>
             <QueryActions />
           </div>
@@ -236,13 +236,13 @@ function ReinsurerQueryPanel() {
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
         <div className="grid gap-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] xl:items-end">
           <Field label="再保人公司名称">
-            <input className={inputClassName} placeholder="请输入再保人公司名称，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="再保公司联系人">
-            <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="再保公司联系人邮件">
-            <input className={inputClassName} placeholder="请输入联系人邮件，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <QueryActions />
         </div>
@@ -258,7 +258,7 @@ function PartnerQueryPanel() {
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
         <div className="grid gap-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] xl:items-end">
           <Field label="合作方名称">
-            <input className={inputClassName} placeholder="请输入合作方名称，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="类型">
             <select className={inputClassName}>
@@ -270,7 +270,7 @@ function PartnerQueryPanel() {
             </select>
           </Field>
           <Field label="联系人">
-            <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <QueryActions />
         </div>
@@ -286,7 +286,7 @@ function ProviderQueryPanel() {
       <div className="mt-3 rounded-[1.25rem] border border-[var(--line)] bg-white/[0.76] p-3">
         <div className="grid gap-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] xl:items-end">
           <Field label="服务商名称">
-            <input className={inputClassName} placeholder="请输入服务商名称，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <Field label="类型">
             <select className={inputClassName}>
@@ -297,7 +297,7 @@ function ProviderQueryPanel() {
             </select>
           </Field>
           <Field label="联系人">
-            <input className={inputClassName} placeholder="请输入联系人，支持模糊查询" />
+            <input className={inputClassName} placeholder="支持模糊查询" />
           </Field>
           <QueryActions />
         </div>
